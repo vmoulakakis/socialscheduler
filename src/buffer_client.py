@@ -282,6 +282,22 @@ class BufferClient:
             raise BufferAPIError(f"createPost failed: {result['message']}")
         return result["post"]
 
+    def edit_post_image(self, post_id: str, url: str) -> dict[str, Any]:
+        """Edit only assets. Omitted scheduling/text fields preserve their values."""
+        query = """
+        mutation EditPostImage($input: EditPostInput!) {
+          editPost(input: $input) {
+            ... on PostActionSuccess { post { id text channelId status dueAt assets { mimeType source } } }
+            ... on MutationError { message }
+          }
+        }
+        """
+        result = self.execute(query, {"input": {"id": post_id, "assets": [{"image": {"url": url}}]}},
+                              retry_transient=False)["editPost"]
+        if result.get("message") or not result.get("post"):
+            raise BufferAPIError(f"editPost failed: {result.get('message') or 'missing_post'}")
+        return result["post"]
+
     def delete_post(self, post_id: str) -> str:
         query = """
         mutation DeletePost($input: DeletePostInput!) {
