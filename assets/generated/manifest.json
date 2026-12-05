@@ -1,7 +1,30 @@
 {
-  "generated_at": "2026-12-05T10:49:43.253776+00:00",
-  "source": "consolidated-vmdb/socialscheduler_public_asset_feed",
-  "render_version": "conversion-product-poster-v4-qr440",
-  "count": 0,
-  "items": []
+  "generated_at": "2026-12-05T11:23:38.352212+00:00",
+  "render_version": "approved-native-v5",
+  "items": [
+    {
+      "content_item_id": "e1319c00-0000-4000-8000-000000000001",
+      "status": "rendered",
+      "path": "assets/generated/e1319c00-0000-4000-8000-000000000001.png",
+      "url": "https://raw.githubusercontent.com/vmoulakakis/socialscheduler/main/assets/generated/e1319c00-0000-4000-8000-000000000001.png",
+      "render_version": "approved-native-v5",
+      "sha256": "4ca3ff7d959ddb4dacd403c3c1e51c1a5dd94d273108dc79944ec3dc12c2a2aa"
+    },
+    {
+      "content_item_id": "e1319c00-0000-4000-8000-000000000002",
+      "status": "rendered",
+      "path": "assets/generated/e1319c00-0000-4000-8000-000000000002.png",
+      "url": "https://raw.githubusercontent.com/vmoulakakis/socialscheduler/main/assets/generated/e1319c00-0000-4000-8000-000000000002.png",
+      "render_version": "approved-native-v5",
+      "sha256": "4ca3ff7d959ddb4dacd403c3c1e51c1a5dd94d273108dc79944ec3dc12c2a2aa"
+    },
+    {
+      "content_item_id": "e1319c00-0000-4000-8000-000000000003",
+      "status": "rendered",
+      "path": "assets/generated/e1319c00-0000-4000-8000-000000000003.mp4",
+      "url": "https://raw.githubusercontent.com/vmoulakakis/socialscheduler/main/assets/generated/e1319c00-0000-4000-8000-000000000003.mp4",
+      "render_version": "approved-native-v5",
+      "sha256": "90f0f49714f1b7f27d1332debbf16f0085599633d0c14c23d09856835f982c13"
+    }
+  ]
 }
