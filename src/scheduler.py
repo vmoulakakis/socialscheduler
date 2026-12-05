@@ -171,7 +171,9 @@ class SocialScheduler:
 
     def _post_input(self,ex,due_at):
         d={"channelId":ex.channel_id,"schedulingType":"automatic","mode":"customScheduled","dueAt":iso_seconds(due_at),"text":ex.text,"source":f"socialscheduler:{ex.campaign_id}:{ex.service}","assets":[]}
-        if ex.media_url and self._url_works(ex.media_url): d["assets"]=[{"image":{"url":ex.media_url}}]
+        if ex.media_url and self._url_works(ex.media_url):
+            kind = "video" if urllib.parse.urlsplit(ex.media_url).path.lower().endswith(".mp4") else "image"
+            d["assets"] = [{kind: {"url": ex.media_url}}]
         if ex.idea_id: d["ideaId"]=ex.idea_id
         if ex.service=="instagram": d["metadata"]={"instagram":{"type":ex.format,"shouldShareToFeed":ex.format=="reel"}}
         elif ex.service=="facebook": d["metadata"]={"facebook":{"type":ex.format}}

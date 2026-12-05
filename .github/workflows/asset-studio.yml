@@ -3,7 +3,7 @@ name: SocialScheduler Zero-Cost Asset Studio
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17 * * * *'
   push:
     branches: [main]
     paths:
@@ -25,6 +25,8 @@ jobs:
       SUPABASE_URL: https://gqpbskssrvpfjtujwezc.supabase.co
       SUPABASE_ANON_KEY: sb_publishable_Kcat2PHVjGn32ubiefotfA_iJjCU-B2
       ASSET_LIMIT: '60'
+      SOCIALMARKET_OUTBOX_URL: https://gqpbskssrvpfjtujwezc.supabase.co/functions/v1/publishing-outbox
+      SOCIALMARKET_OIDC_AUDIENCE: socialmarket-v2-publishing
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,17 +40,17 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check 'Pillow==12.3.0' 'qrcode[pil]==8.2'
           python -m pip freeze | sort > /tmp/asset-studio-installed.txt
+          command -v ffmpeg
 
       - name: Refresh conversion-safe asset feed
         shell: bash
         run: |
-          curl --fail-with-body --silent --show-error \
-            -X POST \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            -H "Content-Type: application/json" \
-            -d '{}' \
-            "$SUPABASE_URL/rest/v1/rpc/socialscheduler_refresh_public_snapshots"
+          python - <<'PY'
+          from src.socialmarket_outbox import SocialMarketOutboxClient
+          client = SocialMarketOutboxClient.from_env()
+          print(client.refill(672))
+          print(client._post({'action': 'refresh_assets'}))
+          PY
 
       - name: Generate missing posters + QR assets
         run: python scripts/generate_missing_assets_v2.py
@@ -66,7 +68,6 @@ jobs:
           fi
 
       - name: Mark generated QR assets ready in SocialMarket
-        if: always()
         shell: bash
         env:
           PUBLISHING_OUTBOX_URL: https://gqpbskssrvpfjtujwezc.supabase.co/functions/v1/publishing-outbox
