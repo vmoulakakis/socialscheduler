@@ -7,3 +7,8 @@ Contract: SocialMarket owns the explicit approved media_edit revision in canonic
 Plan/evidence: focused unit tests cover minimal payload, drift/terminal rejection, dry run, response validation and ambiguous-ACK recovery; CI before merge; then stage canonical photo revision and run the existing writer. Confirm independent provider readback before claiming success. The source photo already exists in assets commitd7ac2cd52b54f5d43e775b438c20e9867b1e7deb, PNG1080x1350, with all three steps. No image modification or commercial approval change.
 
 Rollback: stage another explicitly approved revision pointing to prior media only if needed; retain the post ID/time. Current status: implementation ready for tests; actual photo edit pending. Source documentation: https://developers.buffer.com/types/EditPostInput.html and https://developers.buffer.com/reference.html#mutation-editPost.
+
+
+## Production verification — 2026-12-05
+
+PR27 merged484f17ae26988c76bbc10a304927caf53419e794 after CI47534589979 SUCCESS. Local63 unittest/71 pytest checks passed. Canonical source/outbox approved photo revisiontiktok-photo-20261205; no claims, caption or due-time changes. Asset Studio47534749345 completed successfully and automatic publisher47534808308/job145719747788 applied media_verified, scheduled_this_run0. Independent Buffer readback confirms the same post6b13f44d4720f9280133b792 remains scheduled for2026-12-06T16:30:00Z (18:30Athens), same exact caption and error=null, with one ImageAsset PNG1080x1350. Canonical outbox metadata.media_edit_applied matches the revision. The source asset is pinned to commitd7ac2cd52b54f5d43e775b438c20e9867b1e7deb and contains all three approved steps. This is a verified asset edit, not a new post or publication proof.
