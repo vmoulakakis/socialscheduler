@@ -9,6 +9,7 @@ from pathlib import Path
 from .buffer_client import BufferAPIError, BufferClient, BufferRateLimitError
 from .scheduler import ACTIVE_QUEUE_STATUSES, load_json
 from .scheduler_v2 import SocialScheduler
+from .media_revisions import reconcile_media_revisions
 from .socialmarket_outbox import SocialMarketOutboxClient, SocialMarketOutboxError, jobs_to_backlog
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -156,10 +157,13 @@ def main() -> int:
         if args.mode == "live":
             try:
                 result["outbox_sync"] = outbox.sync_scheduler_actions(result.get("actions", []), publisher="buffer")
+                result["media_revisions"] = reconcile_media_revisions(client, outbox, snapshot, channels)
+                if any(x.get("status") == "blocked" for x in result["media_revisions"]):
+                    raise BufferAPIError("Approved media revision blocked by provider/source drift; see media_revisions")
                 pending = outbox.peek(50)
                 result["outbox_pending_preview_count"] = len(pending)
                 result["outbox_pending_by_platform"] = dict(Counter(job.get("platform") for job in pending))
-            except SocialMarketOutboxError as exc:
+            except (SocialMarketOutboxError, BufferAPIError) as exc:
                 result["outbox_sync"] = {"error": str(exc)}
                 print(json.dumps({"ok": False, "status": "outbox_ack_error", **result}, ensure_ascii=False, indent=2))
                 return 3
