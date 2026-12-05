@@ -1,191 +1,162 @@
 #!/usr/bin/env python3
-"""Generate deterministic zero-cost social posters from the safe public asset snapshot."""
+"""Package approved SocialMarket visuals. No copy generation or product substitution."""
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import subprocess
+import tempfile
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
-from pathlib import Path
 from io import BytesIO
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import qrcode
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "https://gqpbskssrvpfjtujwezc.supabase.co").rstrip("/")
-SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "sb_publishable_Kcat2PHVjGn32ubiefotfA_iJjCU-B2")
-LIMIT = max(1, min(int(os.getenv("ASSET_LIMIT", "30")), 80))
-OUT = Path(os.getenv("ASSET_DIR", "assets/generated"))
-OUT.mkdir(parents=True, exist_ok=True)
-RENDER_VERSION = "conversion-product-poster-v4-qr440"
-
-BOLD_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
-REG_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"]
+SUPABASE_URL = os.getenv('SUPABASE_URL', 'https://gqpbskssrvpfjtujwezc.supabase.co').rstrip('/')
+SUPABASE_ANON_KEY = os.getenv('SUPABASE_ANON_KEY', 'sb_publishable_Kcat2PHVjGn32ubiefotfA_iJjCU-B2')
+LIMIT = max(1, min(int(os.getenv('ASSET_LIMIT', '30')), 80))
+OUT = Path(os.getenv('ASSET_DIR', 'assets/generated'))
+RENDER_VERSION = 'approved-native-v5'
 
 
-def font(size: int, bold: bool = False):
-    for p in BOLD_CANDIDATES if bold else REG_CANDIDATES:
-        if Path(p).exists():
-            return ImageFont.truetype(p, size=size)
-    return ImageFont.load_default()
+def font(size, bold=False):
+    path = '/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if bold else '') + '.ttf'
+    return ImageFont.truetype(path, size)
 
 
 def fetch_rows():
-    select = "content_item_id,brand_name,brand_slug,title,core_copy,cta,tracking_url,hashtags,created_at,opportunity_score,expected_media_url,source_media_url"
-    url = f"{SUPABASE_URL}/rest/v1/socialscheduler_public_asset_feed?select={urllib.parse.quote(select, safe=',')}&order=opportunity_score.desc,created_at.desc&limit={LIMIT}"
-    req = urllib.request.Request(url, headers={"apikey": SUPABASE_ANON_KEY, "authorization": f"Bearer {SUPABASE_ANON_KEY}", "accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode("utf-8"))
+    query = urllib.parse.urlencode({'select': '*', 'order': 'created_at.asc', 'limit': LIMIT})
+    req = urllib.request.Request(f'{SUPABASE_URL}/rest/v1/socialscheduler_public_asset_feed?{query}', headers={'apikey': SUPABASE_ANON_KEY, 'Authorization': f'Bearer {SUPABASE_ANON_KEY}'})
+    with urllib.request.urlopen(req, timeout=30) as response:
+        return json.load(response)
 
 
-def palette(key: str):
-    palettes = [
-        ((9, 23, 39), (26, 61, 88), (108, 227, 245)),
-        ((22, 20, 42), (49, 43, 91), (180, 163, 255)),
-        ((15, 34, 31), (29, 73, 57), (94, 226, 169)),
-        ((35, 24, 18), (80, 58, 32), (245, 199, 108)),
-    ]
-    return palettes[int(hashlib.sha256(key.encode()).hexdigest()[:4], 16) % len(palettes)]
+def lines(draw, text, fnt, width):
+    result, current = [], ''
+    for word in str(text).split():
+        trial = f'{current} {word}'.strip()
+        if draw.textbbox((0, 0), trial, font=fnt)[2] > width:
+            if not current or draw.textbbox((0, 0), word, font=fnt)[2] > width:
+                raise ValueError('approved_text_contains_unrenderable_word')
+            result.append(current)
+            current = word
+        else:
+            current = trial
+    if current:
+        result.append(current)
+    return result
 
 
-def gradient(size, a, b):
-    w, h = size
-    im = Image.new("RGB", size, a)
-    px = im.load()
-    for y in range(h):
-        t = y / max(1, h - 1)
-        row = tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3))
-        for x in range(w):
-            px[x, y] = row
+def block(draw, text, xy, width, size, max_height, fill, bold=False):
+    x, y = xy
+    for candidate in range(size, 27, -2):
+        fnt = font(candidate, bold)
+        wrapped = lines(draw, text, fnt, width)
+        step = round(candidate * 1.4)
+        if len(wrapped) * step <= max_height:
+            for line in wrapped:
+                draw.text((x, y), line, font=fnt, fill=fill)
+                y += step
+            return y
+    raise ValueError('approved_copy_exceeds_visual_area')
+
+
+def fetch_product_image(url):
+    parsed = urllib.parse.urlsplit(str(url or ''))
+    if parsed.scheme != 'https' or not parsed.hostname or not parsed.hostname.endswith(('.alicdn.com', '.aliexpress-media.com', '.supabase.co')):
+        raise ValueError('approved_product_image_host_required')
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'SocialScheduler/5'}), timeout=20) as response:
+        raw = response.read(8_000_001)
+    if len(raw) > 8_000_000:
+        raise ValueError('product_image_too_large')
+    im = Image.open(BytesIO(raw)).convert('RGB')
+    return ImageOps.contain(im, (790, 470), Image.Resampling.LANCZOS)
+
+
+def canvas(row, video=False, page=0):
+    h = 1920 if video else 1350
+    im = Image.new('RGB', (1080, h), '#101d2d')
+    d = ImageDraw.Draw(im)
+    accent, white, muted = '#83ead5', '#f7f9fc', '#c4cfdf'
+    d.rectangle((72, 152, 1008, 159), fill=accent)
+    d.text((72, 87), str(row.get('brand_name') or 'AI στην πράξη'), font=font(31, True), fill=accent)
+    brief = row.get('visual_brief') or {}
+    is_editorial = row.get('content_kind') == 'editorial'
+    title = str(row.get('title') or '').strip()
+    if not title:
+        raise ValueError('approved_title_required')
+    if is_editorial:
+        steps = brief.get('steps') or []
+        if not (1 <= len(steps) <= 3) or not all(isinstance(s, str) and s.strip() for s in steps):
+            raise ValueError('approved_editorial_steps_required')
+        if video:
+            d.text((72, 280), f'{page + 1:02d} / {len(steps):02d}', font=font(38, True), fill=accent)
+            block(d, title, (72, 395), 920, 76, 400, white, True)
+            block(d, steps[page], (72, 900), 910, 60, 570, muted)
+            block(d, str(row.get('cta') or ''), (72, 1430), 850, 38, 160, accent, True)
+        else:
+            block(d, title, (72, 218), 920, 69, 300, white, True)
+            for i, step in enumerate(steps):
+                y = 560 + 183 * i
+                d.text((72, y), f'{i + 1:02d}', font=font(38, True), fill=accent)
+                block(d, step, (170, y), 820, 40, 155, muted)
+            block(d, str(row.get('cta') or ''), (72, 1160), 920, 36, 110, accent, True)
+    else:
+        if video:
+            raise ValueError('product_video_requires_approved_storyboard')
+        product = fetch_product_image(row.get('source_media_url'))
+        im.paste(product, ((1080 - product.width) // 2, 440))
+        block(d, title, (72, 205), 920, 62, 220, white, True)
+        tracking = str(row.get('tracking_url') or '')
+        if not tracking.startswith('https://'):
+            raise ValueError('exact_approved_tracking_url_required')
+        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=4)
+        qr.add_data(tracking); qr.make(fit=True)
+        modules = qr.modules_count + 8
+        scale = 360 // modules
+        if scale < 3:
+            raise ValueError('approved_tracking_url_too_dense_for_readable_qr')
+        qr.box_size = scale
+        qr_image = qr.make_image(fill_color='black', back_color='white').convert('RGB')
+        im.paste(qr_image, (1008 - qr_image.width, 930))
+        block(d, str(row.get('cta') or 'Δες το προϊόν'), (72, 1000), 520, 38, 200, accent, True)
     return im
 
 
-def wrap(draw, text: str, fnt, max_width: int, max_lines: int):
-    words = (text or "").replace("\n", " ").split()
-    lines, cur = [], ""
-    for word in words:
-        test = (cur + " " + word).strip()
-        if draw.textbbox((0, 0), test, font=fnt)[2] <= max_width:
-            cur = test
-        else:
-            if cur:
-                lines.append(cur)
-            cur = word
-            if len(lines) >= max_lines:
-                break
-    if cur and len(lines) < max_lines:
-        lines.append(cur)
-    if len(lines) == max_lines and words:
-        lines[-1] = lines[-1].rstrip(" .") + "…"
-    return lines
-
-
-def hashtags(value):
-    vals = value if isinstance(value, list) else value.replace(",", " ").split() if isinstance(value, str) else []
-    out = []
-    for x in vals:
-        x = str(x).strip()
-        if not x:
-            continue
-        if not x.startswith("#"):
-            x = "#" + x.lstrip("#")
-        if x not in out:
-            out.append(x)
-    return out[:5]
-
-
-
-def fetch_product_image(url: str | None):
-    if not url:
-        return None
-    try:
-        req = urllib.request.Request(
-            str(url),
-            headers={"User-Agent": "Mozilla/5.0 SocialSchedulerAssetStudio/1.0"}
-        )
-        with urllib.request.urlopen(req, timeout=20) as r:
-            raw = r.read(8_000_000)
-        image = Image.open(BytesIO(raw)).convert("RGB")
-        return ImageOps.fit(image, (340, 340), method=Image.Resampling.LANCZOS)
-    except Exception:
-        return None
-
 def make_poster(row):
-    cid = str(row["content_item_id"])
-    dest = OUT / f"{cid}.png"
-
-    a, b, accent = palette(cid + str(row.get("brand_slug") or ""))
-    im = gradient((1080, 1080), a, b)
-    d = ImageDraw.Draw(im)
-    d.ellipse((780, -170, 1220, 270), fill=tuple(min(255, c + 12) for c in b))
-    d.ellipse((-210, 760, 250, 1220), fill=tuple(max(0, c - 4) for c in b))
-
-    brand_f, title_f, body_f, cta_f, small_f, tag_f = font(30, True), font(64, True), font(31), font(31, True), font(22), font(22, True)
-    brand = str(row.get("brand_name") or "Aurevia AI").strip()[:60]
-    title = str(row.get("title") or "").strip()
-    body = str(row.get("core_copy") or "").strip()
-    cta = str(row.get("cta") or "Δες περισσότερα").strip()[:90]
-    tracking = str(row.get("tracking_url") or "").strip()
-    tags = hashtags(row.get("hashtags"))
-
-    badge_w = 70 + min(560, 28 * max(6, len(brand)))
-    badge_fill = tuple(min(255, int(c * 0.75 + 28)) for c in b)
-    d.rounded_rectangle((70, 62, badge_w, 116), radius=24, fill=badge_fill, outline=accent, width=2)
-    d.text((92, 73), brand.upper(), font=brand_f, fill=(245, 249, 252))
-
-    product = fetch_product_image(row.get("source_media_url"))
-    if product is not None:
-        product_x, product_y = 670, 170
-        frame = Image.new("RGB", (360, 360), (248, 250, 252))
-        frame.paste(product, (10, 10))
-        im.paste(frame, (product_x - 10, product_y - 10))
-        d.rounded_rectangle((product_x - 14, product_y - 14, product_x + 354, product_y + 354), radius=28, outline=accent, width=4)
-        text_width = 560
-    else:
-        text_width = 820
-
-    y = 175
-    for line in wrap(d, title, title_f, text_width, 3):
-        d.text((70, y), line, font=title_f, fill=(255, 255, 255)); y += 78
-    y += 16
-    hook = body.split("\n")[0][:180]
-    for line in wrap(d, hook, body_f, 560 if product is not None else 660, 3):
-        d.text((72, y), line, font=body_f, fill=(217, 231, 241)); y += 45
-
-    y = min(620, max(y + 30, 540))
-    d.rounded_rectangle((70, y, 560, y + 68), radius=28, fill=accent)
-    d.text((98, y + 16), cta, font=cta_f, fill=(8, 18, 28))
-
-    qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=8, border=3)
-    qr.add_data(tracking); qr.make(fit=True)
-    qr_im = qr.make_image(fill_color="black", back_color="white").convert("RGB")
-    qr_w, qr_h = qr_im.size
-    qr_x, qr_y = 600, 610
-    im.paste(qr_im, (qr_x, qr_y))
-    d.text((70, 830), "SCAN → TRACKED LINK", font=small_f, fill=accent)
-    d.text((70, 868), "QR = ακριβές tracking URL", font=small_f, fill=(201, 218, 231))
-    if tags:
-        d.text((70, 970), "  ".join(tags[:4]), font=tag_f, fill=(228, 239, 247))
-    if row.get("opportunity_score") is not None:
-        d.text((850, 62), f"OPP {float(row['opportunity_score']):.1f}", font=small_f, fill=(232, 244, 250))
-
-    im.save(dest, "PNG", optimize=True)
-    return {"content_item_id": cid, "path": str(dest), "status": "rendered", "render_version": RENDER_VERSION, "url": row.get("expected_media_url"), "tracking_url": tracking, "source_media_url": row.get("source_media_url"), "product_image_used": product is not None, "hashtags": tags, "qr_modules": qr.modules_count, "qr_pixel_size": [qr_w, qr_h]}
+    OUT.mkdir(parents=True, exist_ok=True)
+    cid = str(row['content_item_id'])
+    video = row.get('platform') == 'tiktok'
+    suffix = '.mp4' if video else '.png'
+    dest = OUT / (cid + suffix)
+    poster = canvas(row, video=video)
+    poster.save(OUT / (cid + '.png'), optimize=True)
+    if video:
+        with tempfile.TemporaryDirectory() as td:
+            for i in range(len(row['visual_brief']['steps'])):
+                canvas(row, video=True, page=i).save(Path(td) / f'{i:02d}.png')
+            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-framerate', '1/6', '-i', f'{td}/%02d.png', '-vf', 'fps=25,format=yuv420p', '-c:v', 'libx264', '-preset', 'fast', '-crf', '22', '-movflags', '+faststart', str(dest)], check=True, timeout=120)
+    return {'content_item_id': cid, 'status': 'rendered', 'path': str(dest), 'url': row['expected_media_url'], 'render_version': RENDER_VERSION, 'sha256': hashlib.sha256(dest.read_bytes()).hexdigest()}
 
 
 def main():
-    rows = fetch_rows(); manifest = []
-    for row in rows:
+    manifest = []
+    for row in fetch_rows():
         try:
             manifest.append(make_poster(row))
         except Exception as exc:
-            manifest.append({"content_item_id": str(row.get("content_item_id")), "status": "error", "error": str(exc)[:500]})
-    payload = {"generated_at": datetime.now(timezone.utc).isoformat(), "source": "consolidated-vmdb/socialscheduler_public_asset_feed", "render_version": RENDER_VERSION, "count": len(manifest), "items": manifest}
-    (OUT / "manifest.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({"rows": len(rows), "rendered": sum(1 for x in manifest if x.get("status") == "rendered"), "errors": sum(1 for x in manifest if x.get("status") == "error"), "render_version": RENDER_VERSION}, ensure_ascii=False))
+            manifest.append({'content_item_id': str(row.get('content_item_id')), 'status': 'error', 'error': type(exc).__name__ + ': ' + str(exc)[:180]})
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / 'manifest.json').write_text(json.dumps({'generated_at': datetime.now(timezone.utc).isoformat(), 'render_version': RENDER_VERSION, 'items': manifest}, ensure_ascii=False, indent=2))
+    errors = sum(x['status'] == 'error' for x in manifest)
+    print(json.dumps({'rows': len(manifest), 'rendered': len(manifest) - errors, 'errors': errors}))
+    if errors:
+        raise SystemExit(1)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

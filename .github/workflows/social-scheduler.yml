@@ -12,7 +12,10 @@ on:
           - dry-run
           - live
   schedule:
-    - cron: "45 5 * * *"
+    - cron: "45 * * * *"
+  workflow_run:
+    workflows: ["SocialScheduler Zero-Cost Asset Studio"]
+    types: [completed]
   push:
     branches: [main]
     paths:
@@ -29,13 +32,14 @@ permissions:
 
 jobs:
   schedule-publisher:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       PUBLISHER_BACKEND: buffer
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       BUFFER_ORGANIZATION_ID: "68a86463018d512de98d6315"
-      SCHEDULER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'schedule' && 'live' || 'dry-run' }}
+      SCHEDULER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'live' || 'dry-run' }}
       CONTENT_SOURCE: "socialmarket_outbox"
       SOCIALMARKET_OUTBOX_URL: "https://gqpbskssrvpfjtujwezc.supabase.co/functions/v1/publishing-outbox"
       SOCIALMARKET_OIDC_AUDIENCE: "socialmarket-v2-publishing"
@@ -62,11 +66,15 @@ jobs:
           python -m src.main --mode "$SCHEDULER_MODE" | tee artifacts/scheduler-result.json
 
       - name: Sync Buffer feedback metrics
-        if: always()
+        if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         continue-on-error: true
         shell: bash
         run: |
           mkdir -p artifacts
+          if [ "${{ github.event_name }}" = 'schedule' ] && [ "$(date -u +%H)" != '06' ]; then
+            echo '{"status":"deferred_to_daily_metrics_window"}' > artifacts/metrics-sync.json
+            exit 0
+          fi
           python -m scripts.sync_buffer_metrics | tee artifacts/metrics-sync.json
           cat artifacts/metrics-sync.json >> "$GITHUB_STEP_SUMMARY"
 

@@ -27,6 +27,7 @@ jobs:
       - name: Install test and OpenPost dependencies
         run: |
           python -m pip install --disable-pip-version-check pytest
+          python -m pip install --disable-pip-version-check 'qrcode[pil]==8.2'
           python -m pip install --disable-pip-version-check -r requirements-openpost.txt
       - name: Compile Python
         run: python -m py_compile src/*.py scripts/*.py tests/*.py

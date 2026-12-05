@@ -5,8 +5,8 @@
   "queue_limit": 30,
   "queue_limit_per_channel": 10,
   "idea_limit": 100,
-  "future_horizon_days": 7,
-  "outbox_horizon_hours": 168,
+  "future_horizon_days": 28,
+  "outbox_horizon_hours": 672,
   "weekly_target": 21,
   "channel_weekly": {
     "facebook": 3,
@@ -18,7 +18,7 @@
     "socialmarket_products": 0.9,
     "chatgpt_sites": 0.1
   },
-  "max_creates_per_run": 6,
+  "max_creates_per_run": 30,
   "buffer_api_soft_limit_30d": 2400,
   "analytics_frequency": "weekly",
   "late_item_policy": "defer",
@@ -35,11 +35,9 @@
     "enabled": true,
     "strategy": "conversion_first_free_tier",
     "providers": [
-      "brightbean",
-      "buffer",
-      "postzen"
+      "buffer"
     ],
-    "failover": true,
+    "failover": false,
     "deduplicate_across_providers": true,
     "fill_horizon_days": 7,
     "respect_provider_limits": true
@@ -59,6 +57,7 @@
     "buffer": {
       "role": "visual_queue",
       "platforms": [
+        "facebook",
         "instagram",
         "tiktok"
       ],

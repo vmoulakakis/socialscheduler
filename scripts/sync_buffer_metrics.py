@@ -49,6 +49,7 @@ def main() -> int:
                 try:
                     result = outbox.reconcile_provider_delivery({
                         "provider_key": "buffer",
+                        "job_id": candidate.get("id") or candidate.get("job_id"),
                         "history_id": candidate.get("history_id"),
                         "status": "published",
                         "provider_status": "sent",
