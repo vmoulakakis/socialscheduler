@@ -13,3 +13,9 @@ Canonical outbox IDs e1319c00-0000-4000-8000-000000000001/2/3 are scheduled with
 The pilot is a genuinely reviewed educational AI-for-SMEs theme already within the user's approved topics, with original practical guidance, no commercial offer, affiliate URL or outcome claim. It is an independent content decision, not a bulk approval of the draft pack or a substitute for verified commercial supply. Other draft articles remain unapproved/unseeded. The old37 consumed records were preserved.
 
 Queue truth remains1/10 per channel,3/30 overall; dashboard correctly remains CRITICAL for supply underfill. Commercial portfolio eligibility and offer/merchant checks have NOT been declared healthy or bypassed. Asset rendering and Buffer-only scheduling now run hourly; maintenance must improve genuine approved supply without duplicate/filler posts. No further credential is needed for the verified flow.
+
+## 2026-12-06 — Facebook publication verified
+
+Provider readback at 2026-12-06 10:37 Europe/Athens confirms Facebook post `6b13f44c0b7acc2b3aa337a8` is `sent`, `error=null`, `sentAt=2026-12-06T08:15:18.921Z` (10:15:18 Athens), with the approved caption and 1080x1350 PNG. Permalink: https://www.facebook.com/122133268209480494/posts/122133433503480494 . Source remains outbox `e1319c00-0000-4000-8000-000000000001`; no post was recreated or rescheduled.
+
+Publication itself: ΕΠΙΒΕΒΑΙΩΜΕΝΑ ΛΥΘΗΚΕ. Canonical lifecycle reconciliation: ΜΕΡΙΚΩΣ — SQL readback still reports `scheduled`, `published_at=null`, exact same external ID. Existing `scripts.sync_buffer_metrics` reconciles only provider `sent` evidence through the canonical gateway; scheduled runs defer metrics outside UTC hour 06. No direct SQL override was applied. Instagram (12:15 Athens) and TikTok photo (18:30 Athens) are not yet due at this observation and remain open for actual publication readback. Content supply remains partial; publication does not certify commercial eligibility or queue fullness.
