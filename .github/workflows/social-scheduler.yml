@@ -12,7 +12,9 @@ on:
           - dry-run
           - live
   schedule:
-    - cron: "45 * * * *"
+    # Separate identities keep the daily sync eligible when runners start late.
+    - cron: "45 6 * * *"
+    - cron: "45 0-5,7-23 * * *"
   workflow_run:
     workflows: ["SocialScheduler Zero-Cost Asset Studio"]
     types: [completed]
@@ -69,9 +71,13 @@ jobs:
         if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         continue-on-error: true
         shell: bash
+        env:
+          SYNC_EVENT_NAME: ${{ github.event_name }}
+          SYNC_SCHEDULE: ${{ github.event.schedule }}
         run: |
+          set -o pipefail
           mkdir -p artifacts
-          if [ "${{ github.event_name }}" = 'schedule' ] && [ "$(date -u +%H)" != '06' ]; then
+          if [ "$SYNC_EVENT_NAME" = 'schedule' ] && [ "$SYNC_SCHEDULE" != '45 6 * * *' ]; then
             echo '{"status":"deferred_to_daily_metrics_window"}' > artifacts/metrics-sync.json
             exit 0
           fi
