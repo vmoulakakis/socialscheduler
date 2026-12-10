@@ -1,31 +1,31 @@
 # SocialScheduler MASTER SKILLS — Live Operating Manual
 
-Generated automatically: `2026-12-09T11:54:25.899874+00:00`
+Generated automatically: `2026-12-10T14:48:07.886453+00:00`
 
 > This file is rebuilt nightly. Stable safety/role doctrine comes from `ROLE_CARDS.md`; operating context is admitted only with explicit source freshness. Stale telemetry is displayed as stale and must not drive autonomous strategy changes.
 
 ## Freshness Guard
 
 - Overall live-context stale: **YES**
-- Stale sources: **product_selection_1000**
+- Stale sources: **social_publishing_outbox, product_selection_1000**
 - Freshness policy: **No source may drive autonomous strategy when its latest durable observation is outside the declared freshness window.**
 
 ```json
 {
   "product_selection_1000": null,
-  "social_distribution_metrics": "2026-12-05T10:05:21.122645+00:00",
-  "social_publishing_outbox": "2026-12-05T15:12:16.95804+00:00"
+  "social_distribution_metrics": "2026-12-09T21:46:00.804083+00:00",
+  "social_publishing_outbox": null
 }
 ```
 
 ## Tonight's Operating Priorities
-- CRITICAL — live operating context has stale sources: product_selection_1000. Do not infer health or change strategy from those sources until freshness is restored.
+- CRITICAL — live operating context has stale sources: social_publishing_outbox, product_selection_1000. Do not infer health or change strategy from those sources until freshness is restored.
 - CRITICAL — Product Intelligence durable rankings are zero; keep product-ranking status RED and use existing canonical inventory without pretending ranked-product evidence exists.
 - Creative backlog is clear; reuse strong source assets before generating new fallback posters.
-- Measured feedback rows: 298. Feedback is mature enough to carry major selection/timing weight, with exploration still capped.
-- Facebook pipeline 1 is below safety floor 10; refill opportunity inventory before increasing experimentation.
-- Instagram pipeline 1 is below safety floor 10; refill opportunity inventory before increasing experimentation.
-- Tiktok pipeline 1 is below safety floor 10; refill opportunity inventory before increasing experimentation.
+- Measured feedback rows: 601. Feedback is mature enough to carry major selection/timing weight, with exploration still capped.
+- Facebook pipeline 0 is below safety floor 10; refill opportunity inventory before increasing experimentation.
+- Instagram pipeline 0 is below safety floor 10; refill opportunity inventory before increasing experimentation.
+- Tiktok pipeline 0 is below safety floor 10; refill opportunity inventory before increasing experimentation.
 - Linkedin pipeline 0 is below safety floor 3; refill opportunity inventory before increasing experimentation.
 
 ## Current Opportunity Weights
@@ -37,11 +37,7 @@ Generated automatically: `2026-12-09T11:54:25.899874+00:00`
 ## Live Pipeline Snapshot
 
 ```json
-{
-  "facebook": 1,
-  "instagram": 1,
-  "tiktok": 1
-}
+{}
 ```
 
 ## 30-Day Provider Feedback Evidence
@@ -49,20 +45,20 @@ Generated automatically: `2026-12-09T11:54:25.899874+00:00`
 ```json
 [
   {
-    "latest": "2026-12-05T10:05:21.122645+00:00",
+    "latest": "2026-12-09T21:46:00.804083+00:00",
     "platform": null,
     "provider_key": null,
-    "rows": 298
+    "rows": 601
   }
 ]
 ```
 
 ## Live Counts
 
-- Canonical ready content: **3**
+- Canonical ready content: **0**
 - Missing assets: **0**
-- Feedback ledger rows: **298**
-- Measured feedback rows: **298**
+- Feedback ledger rows: **601**
+- Measured feedback rows: **601**
 - Fresh active orchestration decisions (24h): **0**
 - Historical orchestration-decision rows: **0**
 - Durable product rankings: **0**
