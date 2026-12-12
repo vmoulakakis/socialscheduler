@@ -1,6 +1,6 @@
 # SocialScheduler MASTER SKILLS — Live Operating Manual
 
-Generated automatically: `2026-12-11T15:40:04.947847+00:00`
+Generated automatically: `2026-12-12T15:01:28.685176+00:00`
 
 > This file is rebuilt nightly. Stable safety/role doctrine comes from `ROLE_CARDS.md`; operating context is admitted only with explicit source freshness. Stale telemetry is displayed as stale and must not drive autonomous strategy changes.
 
@@ -13,7 +13,7 @@ Generated automatically: `2026-12-11T15:40:04.947847+00:00`
 ```json
 {
   "product_selection_1000": null,
-  "social_distribution_metrics": "2026-12-10T23:35:11.336194+00:00",
+  "social_distribution_metrics": "2026-12-11T23:56:48.558699+00:00",
   "social_publishing_outbox": null
 }
 ```
@@ -22,7 +22,7 @@ Generated automatically: `2026-12-11T15:40:04.947847+00:00`
 - CRITICAL — live operating context has stale sources: social_publishing_outbox, product_selection_1000. Do not infer health or change strategy from those sources until freshness is restored.
 - CRITICAL — Product Intelligence durable rankings are zero; keep product-ranking status RED and use existing canonical inventory without pretending ranked-product evidence exists.
 - Creative backlog is clear; reuse strong source assets before generating new fallback posters.
-- Measured feedback rows: 904. Feedback is mature enough to carry major selection/timing weight, with exploration still capped.
+- Measured feedback rows: 1207. Feedback is mature enough to carry major selection/timing weight, with exploration still capped.
 - Facebook pipeline 0 is below safety floor 10; refill opportunity inventory before increasing experimentation.
 - Instagram pipeline 0 is below safety floor 10; refill opportunity inventory before increasing experimentation.
 - Tiktok pipeline 0 is below safety floor 10; refill opportunity inventory before increasing experimentation.
@@ -45,10 +45,10 @@ Generated automatically: `2026-12-11T15:40:04.947847+00:00`
 ```json
 [
   {
-    "latest": "2026-12-10T23:35:11.336194+00:00",
+    "latest": "2026-12-11T23:56:48.558699+00:00",
     "platform": null,
     "provider_key": null,
-    "rows": 904
+    "rows": 1207
   }
 ]
 ```
@@ -57,8 +57,8 @@ Generated automatically: `2026-12-11T15:40:04.947847+00:00`
 
 - Canonical ready content: **0**
 - Missing assets: **0**
-- Feedback ledger rows: **904**
-- Measured feedback rows: **904**
+- Feedback ledger rows: **1207**
+- Measured feedback rows: **1207**
 - Fresh active orchestration decisions (24h): **0**
 - Historical orchestration-decision rows: **0**
 - Durable product rankings: **0**
